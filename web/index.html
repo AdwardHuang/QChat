@@ -2189,14 +2189,21 @@
 
 				const info = document.createElement("div");
 				info.className = "message-info";
+				const date = new Date(message.created_at * 1000);
+				info.textContent = senderName + " · " + date.toLocaleString();
 
-				cif (Array.from(message.content || "").length > 1200) {
+				const content = document.createElement("div");
+				content.className = "message-content";
+
+				if (Array.from(message.content || "").length > 1200) {
 					content.classList.add("has-expand-button", "collapsed");
+
 					const messageText = document.createElement("span");
 					messageText.className = "message-text";
 					messageText.textContent = message.content;
 					content.appendChild(messageText);
-					expandButton = document.createElement("button");
+
+					const expandButton = document.createElement("button");
 					expandButton.type = "button";
 					expandButton.className = "message-expand-button";
 					expandButton.textContent = "显示更多";
@@ -2249,7 +2256,6 @@
 							copyButton.title = "复制消息";
 							copyButton.innerHTML = '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg>';
 						}, 1500);
-						
 					} catch (error) {
 						console.error("复制消息失败", error);
 						copyButton.title = "复制失败";
@@ -2258,7 +2264,7 @@
 
 				actions.appendChild(copyButton);
 
-// 只有发送者本人或管理员可以删除。
+				// 只有发送者本人或管理员可以删除。
 				const isOwner = currentUser &&
 						Number(senderId) === Number(currentUser.id);
 				const isAdmin = currentUser && currentUser.is_admin;
@@ -2279,10 +2285,8 @@
 				}
 
 				wrapper.appendChild(actions);
-
 				return wrapper;
 			}
-
 			// 删除普通文本消息
 			async function deleteTextMessage(message, isPrivate, button) {
 				const scope = isPrivate ? "private" : "public";
