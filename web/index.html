@@ -316,10 +316,19 @@
 			}
 
 			/* 长消息气泡始终作为展开/收起按钮的定位容器，展开后也不能丢失定位上下文。 */
+			/* 长消息采用正常文档流布局：文本与展开/收起按钮分行，绝不互相覆盖。 */
 			.message-content.has-expand-button {
-				position: relative;
+				display: flex;
+				flex-direction: column;
+				align-items: stretch;
 				box-sizing: border-box;
-				padding-bottom: 38px;
+			}
+
+			.message-text {
+				display: block;
+				min-width: 0;
+				white-space: pre-wrap;
+				word-break: break-word;
 			}
 
 			.message-content.collapsed {
@@ -327,11 +336,16 @@
 				overflow: hidden;
 			}
 
+			.message-content.collapsed .message-text {
+				max-height: 112px;
+				overflow: hidden;
+			}
+
 			.message-expand-button {
-				position: absolute;
-				bottom: 8px;
-				right: 13px;
-				margin: 0;
+				position: static;
+				align-self: flex-end;
+				flex: 0 0 auto;
+				margin: 8px 0 0;
 				padding: 0;
 				border: 0;
 				background: transparent;
@@ -348,14 +362,12 @@
 
 			/* 自己发送的消息气泡靠右，展开入口放在气泡左下角。 */
 			.chat-message.mine .message-expand-button {
-				left: 13px;
-				right: auto;
+				align-self: flex-start;
 			}
 
 			/* 接收到的消息气泡靠左，展开入口放在气泡右下角。 */
 			.chat-message:not(.mine) .message-expand-button {
-				left: auto;
-				right: 13px;
+				align-self: flex-end;
 			}
 
 			/* 鼠标悬停时只保留手型光标，不改变按钮外观。 */
@@ -2178,20 +2190,21 @@
 				const info = document.createElement("div");
 				info.className = "message-info";
 
-				const date = new Date(message.created_at * 1000);
-				info.textContent = senderName + " · " + date.toLocaleString();
-
-				const content = document.createElement("div");
-				content.className = "message-content";
-
-				let expandButton = null;
-				if (Array.from(message.content || "").length > 1200) {
+				cif (Array.from(message.content || "").length > 1200) {
 					content.classList.add("has-expand-button", "collapsed");
-					content.appendChild(document.createTextNode(message.content));
+					const messageText = document.createElement("span");
+					messageText.className = "message-text";
+					messageText.textContent = message.content;
+					content.appendChild(messageText);
 					expandButton = document.createElement("button");
 					expandButton.type = "button";
 					expandButton.className = "message-expand-button";
 					expandButton.textContent = "显示更多";
+					expandButton.addEventListener("click", function () {
+						const expanded = content.classList.toggle("collapsed") === false;
+						expandButton.textContent = expanded ? "收起" : "显示更多";
+					});
+					content.appendChild(expandButton); "显示更多";
 					expandButton.addEventListener("click", function () {
 						const expanded = content.classList.toggle("collapsed") === false;
 						expandButton.textContent = expanded ? "收起" : "显示更多";
