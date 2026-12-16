@@ -315,6 +315,40 @@
 				word-break: break-word;
 			}
 
+			.message-content.collapsed {
+				max-height: 176px;
+				overflow: hidden;
+				position: relative;
+			}
+
+			.message-expand-button {
+				display: block;
+				margin: 5px 0 0;
+				padding: 0;
+				border: 0;
+				background: transparent;
+				color: #2878d0;
+				font: inherit;
+				font-size: 13px;
+				cursor: pointer;
+			}
+
+			.chat-message.mine .message-expand-button {
+				margin-left: auto;
+			}
+
+			.chat-input-counter {
+				margin-top: 5px;
+				text-align: right;
+				color: #8b94a1;
+				font-size: 12px;
+				user-select: none;
+			}
+
+			.chat-input-counter.limit-reached {
+				color: #d93025;
+			}
+
 			.chat-message.mine .message-info {
 				text-align: right;
 			}
@@ -1055,7 +1089,7 @@
 
 			<div class="chat-input-area">
 				<div class="chat-input-row">
-					<textarea class="chat-input" id="chatInput" rows="1" maxlength="3000" placeholder="输入消息，按 Enter 发送，Shift + Enter 换行"></textarea>
+					<textarea class="chat-input" id="chatInput" rows="1"  placeholder="输入消息，按 Enter 发送，Shift + Enter 换行"></textarea>
 
 					<button class="send-button" id="sendButton" type="button"
 							title="发送消息" aria-label="发送消息">
@@ -1069,6 +1103,7 @@
 				<div class="connection-status" id="connectionStatus">
 					正在连接...
 				</div>
+				<div class="chat-input-counter" id="chatInputCounter">0 / 200,000</div>
 			</div>
 
 		</div>
@@ -2118,8 +2153,24 @@
 				content.className = "message-content";
 				content.textContent = message.content;
 
+				let expandButton = null;
+				if (Array.from(message.content || "").length > 1200) {
+					content.classList.add("collapsed");
+					expandButton = document.createElement("button");
+					expandButton.type = "button";
+					expandButton.className = "message-expand-button";
+					expandButton.textContent = "显示更多";
+					expandButton.addEventListener("click", function () {
+						const expanded = content.classList.toggle("collapsed") === false;
+						expandButton.textContent = expanded ? "收起" : "显示更多";
+					});
+				}
+
 				wrapper.appendChild(info);
 				wrapper.appendChild(content);
+				if (expandButton) {
+					wrapper.appendChild(expandButton);
+				}
 
 				const actions = document.createElement("div");
 				actions.className = "message-actions";
@@ -2351,6 +2402,17 @@
 				}
 			}
 
+			const chatInputCounter = document.getElementById("chatInputCounter");
+			const MAX_CHAT_CHARACTERS = 200000;
+			const MAX_INLINE_CHAT_CHARACTERS = 10000;
+
+			function updateChatInputCounter() {
+				const characters = Array.from(chatInput.value).length;
+				chatInputCounter.textContent = characters.toLocaleString() +
+						" / " + MAX_CHAT_CHARACTERS.toLocaleString();
+				chatInputCounter.classList.toggle("limit-reached", characters >= MAX_CHAT_CHARACTERS);
+			}
+
 			function adjustChatInputHeight() {
 				chatInput.style.height = "42px";
 				const maxHeight = 130;
@@ -2366,45 +2428,71 @@
 			}
 
 			chatInput.addEventListener("input", function () {
+				const characters = Array.from(chatInput.value);
+				if (characters.length > MAX_CHAT_CHARACTERS) {
+					chatInput.value = characters.slice(0, MAX_CHAT_CHARACTERS).join("");
+				}
+				updateChatInputCounter();
 				adjustChatInputHeight();
 				updateSendButtonState();
 			});
 
+			updateChatInputCounter();
 			updateSendButtonState();
 
 			// 发送消息
 			function sendMessage() {
 				const content = chatInput.value.trim();
-
 				if (!content) {
 					return;
 				}
 
-				if (!socket || socket.readyState !== WebSocket.OPEN) {
-					connectionStatus.textContent = "● WebSocket 未连接";
-					connectionStatus.className = "connection-status disconnected";
+				const characterCount = Array.from(content).length;
+				if (characterCount > MAX_CHAT_CHARACTERS) {
+					alert("消息超过 200,000 个字符限制，无法发送。");
 					return;
 				}
 
-				if (activePeer) {
-					socket.send(JSON.stringify({
-						type: "private_message",
-						receiver_id: Number(activePeer.id),
-						content: content
-					}));
+				if (characterCount > MAX_INLINE_CHAT_CHARACTERS) {
+					const targetPeer = activePeer ? {
+						id: Number(activePeer.id),
+						username: activePeer.username
+					} : null;
+					const fileName = "message-" +
+							new Date().toISOString().replace(/[:.]/g, "-") + ".txt";
+					const textFile = new File([content], fileName, {
+						type: "text/plain;charset=utf-8"
+					});
+					if (typeof window.qchatEnqueueTextFile !== "function" ||
+							!window.qchatEnqueueTextFile(textFile, targetPeer)) {
+						return;
+					}
 				} else {
-					socket.send(JSON.stringify({
-						type: "message",
-						content: content
-					}));
+					if (!socket || socket.readyState !== WebSocket.OPEN) {
+						connectionStatus.textContent = "● WebSocket 未连接";
+						connectionStatus.className = "connection-status disconnected";
+						return;
+					}
+					if (activePeer) {
+						socket.send(JSON.stringify({
+							type: "private_message",
+							receiver_id: Number(activePeer.id),
+							content: content
+						}));
+					} else {
+						socket.send(JSON.stringify({
+							type: "message",
+							content: content
+						}));
+					}
 				}
 
 				chatInput.value = "";
+				updateChatInputCounter();
 				adjustChatInputHeight();
 				updateSendButtonState();
 				chatInput.focus();
 			}
-
 			sendButton.addEventListener("click", sendMessage);
 
 			chatInput.addEventListener("keydown", function (event) {
@@ -3348,7 +3436,7 @@
 
 				// ==================== 添加任务 ====================
 
-				function enqueueFiles(files) {
+				function enqueueFiles(files, targetPeerOverride) {
 					if (!currentUser) {
 						setFileStatus("请先登录", true);
 						return;
@@ -3369,15 +3457,36 @@
 					queuePanelDismissed = false;
 
 					// 入队时固定目标，避免上传期间切换聊天窗口导致发错人。
-					const targetPeer = getCurrentTargetPeer();
+					const targetPeer = arguments.length > 1 ?
+							targetPeerOverride : getCurrentTargetPeer();
+
+					const oversizedFile = fileList.find(function (file) {
+						return file.size > maxFileSizeMB * 1024 * 1024;
+					});
+					if (oversizedFile) {
+						setFileStatus("文件超过服务器单文件上传限制：" + maxFileSizeMB + " MB", true);
+						return false;
+					}
 
 					fileList.forEach(function (file) {
 						tasks.push(createTask(file, targetPeer));
 					});
-
 					renderQueue();
 					processQueue();
+					return true;
 				}
+
+				window.qchatEnqueueTextFile = function (file, targetPeer) {
+					if (!currentUser) {
+						setFileStatus("请先登录", true);
+						return false;
+					}
+					if (maxFileSizeMB <= 0) {
+						setFileStatus("尚未获取服务器上传限制，请稍后再试", true);
+						return false;
+					}
+					return enqueueFiles([file], targetPeer);
+				};
 
 				// ==================== 发送剪贴板图片 ====================
 
