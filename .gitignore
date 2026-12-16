@@ -5,3 +5,6 @@ qchat.exe
 /data/qchat.db-shm
 /data/qchat.db-wal
 /qchat-startup.log
+/dist/QChat-linux-arm64.tar
+/dist/QChat-linux-arm64.zip
+/dist/QChat-linux-arm64/QChat
