@@ -20,7 +20,7 @@ const (
 	writeWait      = 10 * time.Second
 	pongWait       = 60 * time.Second
 	pingPeriod     = (pongWait * 9) / 10
-	maxMessageSize = 4096
+	maxMessageSize = 128 * 1024
 	sendBufferSize = 32
 )
 
@@ -378,8 +378,9 @@ func (c *ChatClient) handlePublicMessage(content string) {
 		return
 	}
 	runes := []rune(content)
-	if len(runes) > 2000 {
-		content = string(runes[:2000])
+	if len(runes) > 10000 {
+		c.hub.SendError(c, "普通聊天消息不能超过 10000 个字符，请作为 TXT 文件发送")
+		return
 	}
 
 	message, err := c.hub.store.CreateMessage(context.Background(), c.user.ID, content)
@@ -407,8 +408,9 @@ func (c *ChatClient) handlePrivateMessage(receiverID int64, content string) {
 	}
 
 	runes := []rune(content)
-	if len(runes) > 2000 {
-		content = string(runes[:2000])
+	if len(runes) > 10000 {
+		c.hub.SendError(c, "普通聊天消息不能超过 10000 个字符，请作为 TXT 文件发送")
+		return
 	}
 
 	message, err := c.hub.store.CreatePrivateMessage(context.Background(), c.user.ID, receiverID, content)
