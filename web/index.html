@@ -319,23 +319,49 @@
 				max-height: 176px;
 				overflow: hidden;
 				position: relative;
+				padding-bottom: 34px;
 			}
 
 			.message-expand-button {
-				display: block;
-				margin: 5px 0 0;
+				position: absolute;
+				bottom: 8px;
+				right: 13px;
+				margin: 0;
 				padding: 0;
 				border: 0;
 				background: transparent;
 				color: #2878d0;
 				font: inherit;
 				font-size: 13px;
+				line-height: 18px;
 				cursor: pointer;
+				appearance: none;
+				-webkit-appearance: none;
+				box-shadow: none;
+				outline: none;
 			}
 
-			.message-expand-button {
-				margin-left: 0;
-				margin-right: auto;
+			/* 自己发送的消息气泡靠右，展开入口放在气泡左下角。 */
+			.chat-message.mine .message-expand-button {
+				left: 13px;
+				right: auto;
+			}
+
+			/* 接收到的消息气泡靠左，展开入口放在气泡右下角。 */
+			.chat-message:not(.mine) .message-expand-button {
+				left: auto;
+				right: 13px;
+			}
+
+			/* 鼠标悬停时只保留手型光标，不改变按钮外观。 */
+			.message-expand-button:hover,
+			.message-expand-button:focus,
+			.message-expand-button:active {
+				background: transparent;
+				color: #2878d0;
+				text-decoration: none;
+				box-shadow: none;
+				outline: none;
 			}
 
 			.chat-input-counter {
@@ -2152,11 +2178,11 @@
 
 				const content = document.createElement("div");
 				content.className = "message-content";
-				content.textContent = message.content;
 
 				let expandButton = null;
 				if (Array.from(message.content || "").length > 1200) {
 					content.classList.add("collapsed");
+					content.appendChild(document.createTextNode(message.content));
 					expandButton = document.createElement("button");
 					expandButton.type = "button";
 					expandButton.className = "message-expand-button";
@@ -2165,6 +2191,9 @@
 						const expanded = content.classList.toggle("collapsed") === false;
 						expandButton.textContent = expanded ? "收起" : "显示更多";
 					});
+					content.appendChild(expandButton);
+				} else {
+					content.textContent = message.content;
 				}
 
 				wrapper.appendChild(info);
