@@ -2204,11 +2204,6 @@
 						const expanded = content.classList.toggle("collapsed") === false;
 						expandButton.textContent = expanded ? "收起" : "显示更多";
 					});
-					content.appendChild(expandButton); "显示更多";
-					expandButton.addEventListener("click", function () {
-						const expanded = content.classList.toggle("collapsed") === false;
-						expandButton.textContent = expanded ? "收起" : "显示更多";
-					});
 					content.appendChild(expandButton);
 				} else {
 					content.textContent = message.content;
