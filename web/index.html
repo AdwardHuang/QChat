@@ -2428,10 +2428,6 @@
 			}
 
 			chatInput.addEventListener("input", function () {
-				const characters = Array.from(chatInput.value);
-				if (characters.length > MAX_CHAT_CHARACTERS) {
-					chatInput.value = characters.slice(0, MAX_CHAT_CHARACTERS).join("");
-				}
 				updateChatInputCounter();
 				adjustChatInputHeight();
 				updateSendButtonState();
