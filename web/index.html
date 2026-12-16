@@ -315,11 +315,16 @@
 				word-break: break-word;
 			}
 
+			/* 长消息气泡始终作为展开/收起按钮的定位容器，展开后也不能丢失定位上下文。 */
+			.message-content.has-expand-button {
+				position: relative;
+				box-sizing: border-box;
+				padding-bottom: 38px;
+			}
+
 			.message-content.collapsed {
 				max-height: 176px;
 				overflow: hidden;
-				position: relative;
-				padding-bottom: 34px;
 			}
 
 			.message-expand-button {
@@ -2181,7 +2186,7 @@
 
 				let expandButton = null;
 				if (Array.from(message.content || "").length > 1200) {
-					content.classList.add("collapsed");
+					content.classList.add("has-expand-button", "collapsed");
 					content.appendChild(document.createTextNode(message.content));
 					expandButton = document.createElement("button");
 					expandButton.type = "button";
